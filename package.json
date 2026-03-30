@@ -14,7 +14,7 @@
     "sql.js": "1.8.0",
     "express-session": "1.17.2",
     "body-parser": "1.19.0",
-    "cors": "2.8.5",
+    "cors": "2.8.6",
     "morgan": "1.10.0"
   },
   "devDependencies": {},
