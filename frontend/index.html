@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PayBook — Connexion</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Navigation -->
+  <div class="navbar">
+    <div class="brand">PayBook <span>Demo</span></div>
+    <nav>
+      <a href="/api/status">API Status</a>
+    </nav>
+  </div>
+
+  <!-- Formulaire d'authentification -->
+  <div class="auth-container">
+    <div class="card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="showTab('login')">Connexion</button>
+        <button class="auth-tab" onclick="showTab('register')">Inscription</button>
+      </div>
+
+      <div id="alertBox" class="alert"></div>
+
+      <!-- Formulaire de connexion -->
+      <form id="loginForm" class="auth-form active" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="loginUsername">Nom d'utilisateur</label>
+          <input type="text" id="loginUsername" placeholder="Votre username" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Mot de passe</label>
+          <input type="password" id="loginPassword" placeholder="Votre mot de passe" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Se connecter</button>
+        <p class="text-center text-muted mt-2" style="font-size:0.8rem;">
+          Compte de test : admin / admin123
+        </p>
+      </form>
+
+      <!-- Formulaire d'inscription -->
+      <form id="registerForm" class="auth-form" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label for="regUsername">Nom d'utilisateur</label>
+          <input type="text" id="regUsername" placeholder="Choisir un username" required>
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email</label>
+          <input type="text" id="regEmail" placeholder="votre@email.com" required>
+        </div>
+        <div class="form-group">
+          <label for="regFullName">Nom complet</label>
+          <input type="text" id="regFullName" placeholder="Prénom Nom">
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Mot de passe</label>
+          <input type="password" id="regPassword" placeholder="Choisir un mot de passe" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Créer le compte</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // Vérifier si déjà connecté
+    checkAuth().then(user => {
+      if (user) window.location.href = '/dashboard.html';
+    });
+
+    function showTab(tab) {
+      document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+      document.querySelector(`[onclick="showTab('${tab}')"]`).classList.add('active');
+      document.getElementById(tab === 'login' ? 'loginForm' : 'registerForm').classList.add('active');
+      hideAlert();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value;
+      const password = document.getElementById('loginPassword').value;
+
+      try {
+        const res = await fetch('/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showAlert('Connexion réussie ! Redirection...', 'success');
+          setTimeout(() => window.location.href = '/dashboard.html', 800);
+        } else {
+          showAlert(data.error, 'error');
+        }
+      } catch (err) {
+        showAlert('Erreur de connexion au serveur', 'error');
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const username = document.getElementById('regUsername').value;
+      const email = document.getElementById('regEmail').value;
+      const password = document.getElementById('regPassword').value;
+      const full_name = document.getElementById('regFullName').value;
+
+      try {
+        const res = await fetch('/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password, full_name })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showAlert('Compte créé ! Connectez-vous maintenant.', 'success');
+          setTimeout(() => showTab('login'), 1500);
+        } else {
+          showAlert(data.error, 'error');
+        }
+      } catch (err) {
+        showAlert('Erreur de connexion au serveur', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

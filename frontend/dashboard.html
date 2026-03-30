@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PayBook — Tableau de bord</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Navigation -->
+  <div class="navbar">
+    <div class="brand">PayBook <span>Demo</span></div>
+    <nav>
+      <a href="/dashboard.html">Tableau de bord</a>
+      <a href="/profile.html">Mon Profil</a>
+      <span id="navAdmin" class="hidden">
+        <a href="/admin.html">Admin</a>
+      </span>
+      <button class="btn-logout" onclick="handleLogout()">Déconnexion</button>
+    </nav>
+  </div>
+
+  <!-- Contenu principal -->
+  <div class="container">
+    <h1 class="page-title">Tableau de bord</h1>
+
+    <div id="alertBox" class="alert"></div>
+
+    <!-- Carte de bienvenue -->
+    <div class="card">
+      <div class="profile-header">
+        <div class="profile-avatar" id="avatar">?</div>
+        <div class="profile-info">
+          <h2 id="welcomeName">Chargement...</h2>
+          <p id="welcomeRole">-</p>
+        </div>
+      </div>
+      <p id="welcomeMsg" class="text-muted">Bienvenue sur PayBook Demo, votre application de démonstration OWASP SAMM.</p>
+    </div>
+
+    <!-- Informations du compte -->
+    <div class="card">
+      <div class="card-header">Informations du compte</div>
+      <div class="profile-grid">
+        <div class="form-group">
+          <label>Nom d'utilisateur</label>
+          <input type="text" id="infoUsername" readonly style="background:#f9fafb">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="text" id="infoEmail" readonly style="background:#f9fafb">
+        </div>
+        <div class="form-group">
+          <label>Rôle</label>
+          <input type="text" id="infoRole" readonly style="background:#f9fafb">
+        </div>
+        <div class="form-group">
+          <label>Dernière connexion</label>
+          <input type="text" id="infoLastLogin" readonly style="background:#f9fafb">
+        </div>
+      </div>
+    </div>
+
+    <!-- API Status -->
+    <div class="card">
+      <div class="card-header">Statut de l'API</div>
+      <div id="apiStatus" class="text-muted">Vérification en cours...</div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      const user = await requireAuth();
+      if (!user) return;
+
+      // Remplir les informations
+      document.getElementById('avatar').textContent = user.username[0].toUpperCase();
+      document.getElementById('welcomeName').textContent = `Bonjour, ${user.full_name || user.username}`;
+      document.getElementById('welcomeRole').innerHTML =
+        `Rôle : <span class="badge ${user.role === 'admin' ? 'badge-admin' : 'badge-user'}">${user.role}</span>`;
+      document.getElementById('infoUsername').value = user.username;
+      document.getElementById('infoEmail').value = user.email;
+      document.getElementById('infoRole').value = user.role;
+      document.getElementById('infoLastLogin').value = user.last_login || 'Première connexion';
+
+      if (user.role === 'admin') {
+        document.getElementById('navAdmin').classList.remove('hidden');
+      }
+
+      // Charger le statut API
+      try {
+        const res = await fetch('/api/status');
+        const status = await res.json();
+        document.getElementById('apiStatus').innerHTML =
+          `<strong>Status :</strong> ${status.status} &nbsp;|&nbsp; ` +
+          `<strong>Version :</strong> ${status.version} &nbsp;|&nbsp; ` +
+          `<strong>Uptime :</strong> ${Math.round(status.uptime)}s`;
+      } catch {
+        document.getElementById('apiStatus').textContent = 'API indisponible';
+      }
+    })();
+  </script>
+</body>
+</html>

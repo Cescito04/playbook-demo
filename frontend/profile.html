@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PayBook — Mon Profil</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="navbar">
+    <div class="brand">PayBook <span>Demo</span></div>
+    <nav>
+      <a href="/dashboard.html">Tableau de bord</a>
+      <a href="/profile.html">Mon Profil</a>
+      <span id="navAdmin" class="hidden"><a href="/admin.html">Admin</a></span>
+      <button class="btn-logout" onclick="handleLogout()">Déconnexion</button>
+    </nav>
+  </div>
+
+  <div class="container">
+    <h1 class="page-title">Mon Profil</h1>
+    <div id="alertBox" class="alert"></div>
+
+    <!-- Formulaire de profil -->
+    <div class="card">
+      <div class="card-header">Modifier mes informations</div>
+      <form id="profileForm" onsubmit="handleProfileUpdate(event)">
+        <div class="profile-grid">
+          <div class="form-group">
+            <label for="profFullName">Nom complet</label>
+            <input type="text" id="profFullName" placeholder="Prénom Nom">
+          </div>
+          <div class="form-group">
+            <label for="profEmail">Email</label>
+            <input type="text" id="profEmail" placeholder="votre@email.com">
+          </div>
+          <div class="form-group">
+            <label for="profPhone">Téléphone</label>
+            <input type="text" id="profPhone" placeholder="+221 77 000 00 00">
+          </div>
+          <div class="form-group">
+            <label for="profAddress">Adresse</label>
+            <input type="text" id="profAddress" placeholder="Votre adresse">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-success mt-2">Enregistrer les modifications</button>
+      </form>
+    </div>
+
+    <!-- Changement de mot de passe -->
+    <div class="card">
+      <div class="card-header">Changer le mot de passe</div>
+      <form id="passwordForm" onsubmit="handlePasswordChange(event)">
+        <div class="form-group">
+          <label for="newPassword">Nouveau mot de passe</label>
+          <input type="password" id="newPassword" placeholder="Nouveau mot de passe" required>
+        </div>
+        <div class="form-group">
+          <label for="confirmPassword">Confirmer le mot de passe</label>
+          <input type="password" id="confirmPassword" placeholder="Confirmer" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Changer le mot de passe</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    let currentUser = null;
+
+    (async () => {
+      currentUser = await requireAuth();
+      if (!currentUser) return;
+
+      // Pré-remplir les champs
+      document.getElementById('profFullName').value = currentUser.full_name || '';
+      document.getElementById('profEmail').value = currentUser.email || '';
+      document.getElementById('profPhone').value = currentUser.phone || '';
+      document.getElementById('profAddress').value = currentUser.address || '';
+
+      if (currentUser.role === 'admin') {
+        document.getElementById('navAdmin').classList.remove('hidden');
+      }
+    })();
+
+    async function handleProfileUpdate(e) {
+      e.preventDefault();
+      const data = {
+        full_name: document.getElementById('profFullName').value,
+        email: document.getElementById('profEmail').value,
+        phone: document.getElementById('profPhone').value,
+        address: document.getElementById('profAddress').value,
+      };
+
+      try {
+        const res = await fetch(`/profile/${currentUser.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        if (res.ok) {
+          showAlert('Profil mis à jour avec succès !', 'success');
+        } else {
+          showAlert(result.error, 'error');
+        }
+      } catch {
+        showAlert('Erreur de connexion', 'error');
+      }
+    }
+
+    async function handlePasswordChange(e) {
+      e.preventDefault();
+      const newPwd = document.getElementById('newPassword').value;
+      const confirmPwd = document.getElementById('confirmPassword').value;
+
+      if (newPwd !== confirmPwd) {
+        showAlert('Les mots de passe ne correspondent pas', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/profile/${currentUser.id}/password`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ new_password: newPwd })
+        });
+        const result = await res.json();
+        if (res.ok) {
+          showAlert('Mot de passe modifié !', 'success');
+          document.getElementById('passwordForm').reset();
+        } else {
+          showAlert(result.error, 'error');
+        }
+      } catch {
+        showAlert('Erreur de connexion', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

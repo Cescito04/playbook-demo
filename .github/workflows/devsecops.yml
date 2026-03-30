@@ -1,0 +1,137 @@
+# ============================================================================
+# Pipeline CI/CD sécurisé — DevSecOps pour PayBook Demo
+# ============================================================================
+# Ce fichier montre comment intégrer la sécurité dans un pipeline CI/CD
+# conformément à la fonction "Vérification" d'OWASP SAMM.
+# ============================================================================
+
+name: DevSecOps Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── Étape 1 : Tests unitaires ──────────────────────────────────────────
+  test:
+    name: "Tests unitaires"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Installation des dépendances
+        run: npm ci
+
+      - name: Exécution des tests
+        run: npm test
+
+  # ── Étape 2 : Scan de sécurité (SAST + SCA) ───────────────────────────
+  security-scan:
+    name: "Scan de sécurité"
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Installation des dépendances
+        run: npm ci
+
+      # Scan des vulnérabilités dans les dépendances (npm audit)
+      - name: Audit des dépendances (npm)
+        run: npm audit --audit-level=high
+        continue-on-error: true  # Ne pas bloquer pour la démo
+
+      # Scan avec Snyk (si token configuré)
+      - name: Snyk Security Scan
+        uses: snyk/actions/node@master
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high
+
+      # Détection de secrets dans le code
+      - name: GitLeaks - Détection de secrets
+        uses: gitleaks/gitleaks-action@v2
+        continue-on-error: true
+        env:
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+
+      # Analyse CodeQL (SAST)
+      - name: Initialiser CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript
+
+      - name: Analyse CodeQL
+        uses: github/codeql-action/analyze@v3
+
+  # ── Étape 3 : Build ────────────────────────────────────────────────────
+  build:
+    name: "Build de l'application"
+    needs: security-scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Build de l'image Docker
+        run: |
+          echo "Build de l'image Docker..."
+          # docker build -t paybook-demo:${{ github.sha }} .
+
+      # Scan de l'image Docker avec Trivy
+      - name: Trivy Container Scan
+        uses: aquasecurity/trivy-action@master
+        continue-on-error: true
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          severity: 'CRITICAL,HIGH'
+
+  # ── Étape 4 : Déploiement Staging + DAST ───────────────────────────────
+  deploy-staging:
+    name: "Déploiement Staging + DAST"
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Déploiement vers Staging
+        run: echo "Déploiement vers l'environnement staging..."
+
+      # Scan DAST avec OWASP ZAP
+      - name: OWASP ZAP - Scan dynamique
+        uses: zaproxy/action-baseline@v0.10.0
+        continue-on-error: true
+        with:
+          target: 'http://localhost:3000'
+          rules_file_name: '.zap/rules.tsv'
+
+  # ── Étape 5 : Déploiement Production ───────────────────────────────────
+  deploy-production:
+    name: "Déploiement Production"
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment: production  # Requiert approbation manuelle dans GitHub
+    steps:
+      - name: Déploiement vers Production
+        run: echo "Déploiement vers la production..."

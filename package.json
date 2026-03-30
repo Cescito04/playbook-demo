@@ -1,0 +1,24 @@
+{
+  "name": "paybook-demo",
+  "version": "1.0.0",
+  "description": "Application de démonstration OWASP SAMM - Gestion de profils et authentification",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "test": "echo \"Aucun test configuré\" && exit 0",
+    "lint": "echo \"Aucun linter configuré\" && exit 0"
+  },
+  "dependencies": {
+    "express": "4.17.1",
+    "sql.js": "1.8.0",
+    "express-session": "1.17.2",
+    "body-parser": "1.19.0",
+    "cors": "2.8.5",
+    "morgan": "1.10.0"
+  },
+  "devDependencies": {},
+  "keywords": ["owasp", "samm", "demo", "security"],
+  "author": "Equipe PayBook",
+  "license": "MIT"
+}
